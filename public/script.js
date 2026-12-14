@@ -135,6 +135,37 @@ function initSayByMe() {
   const step7 = document.getElementById("step-7");
   const bearContainer = document.getElementById("bear-container");
 
+  // Guard against duplicate listener attachment if initSayByMe() is invoked more than once on the same DOM
+  const alreadyBound = Boolean(step7 && step7.dataset.sbmBound === "1");
+  if (step7) step7.dataset.sbmBound = "1";
+
+  function persistDraftField(key, val) {
+    try { sessionStorage.setItem(key, val); } catch (e) {}
+    if (!window.__SAYBYME_RECIPIENT_MODE__ && !window.location.pathname.startsWith("/preview")) {
+      try { localStorage.setItem("draft_" + key, val); } catch (e) {}
+    }
+  }
+
+  function readDraftField(key, fallbackVal) {
+    try {
+      if (window.__SAYBYME_PROPOSAL__) {
+        const p = window.__SAYBYME_PROPOSAL__;
+        if (key === "saybyme_sender" && p.senderName) return p.senderName;
+        if (key === "saybyme_recipient" && p.recipientName) return p.recipientName;
+        if (key === "saybyme_question" && p.question) return p.question;
+        if (key === "saybyme_message" && p.message) return p.message;
+        if (key === "saybyme_celebrations" && p.celebrations) return JSON.stringify(p.celebrations);
+      }
+      const s = sessionStorage.getItem(key);
+      if (s) return s;
+      if (!window.__SAYBYME_RECIPIENT_MODE__ && !window.location.pathname.startsWith("/preview")) {
+        const l = localStorage.getItem("draft_" + key);
+        if (l) return l;
+      }
+    } catch (e) {}
+    return fallbackVal;
+  }
+
   const homeForm = document.getElementById("home-form");
   const nameInput = document.getElementById("name-input");
 
@@ -747,8 +778,8 @@ function initSayByMe() {
     step7.style.display = "none";
     updateBear("left");
     renderBackgroundHearts(HEARTS_STEP3);
-    const from = sessionStorage.getItem("saybyme_sender") || "";
-    const to = sessionStorage.getItem("saybyme_recipient") || "";
+    const from = readDraftField("saybyme_sender", "");
+    const to = readDraftField("saybyme_recipient", "");
     const query = `?name=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&step=3`;
     window.history.replaceState(null, "", `${window.location.pathname}${query}`);
 
@@ -827,11 +858,11 @@ function initSayByMe() {
     hideAllExperienceStages();
     attemptAutoplayBgm();
 
-    const sender = sessionStorage.getItem("saybyme_sender") || "You";
-    const recipient = sessionStorage.getItem("saybyme_recipient") || "Your Love";
-    const question = sessionStorage.getItem("saybyme_question") || "Will you be mine?";
-    const letter = sessionStorage.getItem("saybyme_message") || DEFAULT_MESSAGE;
-    const rawCelebs = sessionStorage.getItem("saybyme_celebrations");
+    const sender = readDraftField("saybyme_sender", "You");
+    const recipient = readDraftField("saybyme_recipient", "Your Love");
+    const question = readDraftField("saybyme_question", "Will you be mine?");
+    const letter = readDraftField("saybyme_message", DEFAULT_MESSAGE);
+    const rawCelebs = readDraftField("saybyme_celebrations", "");
     const celebs = rawCelebs ? JSON.parse(rawCelebs) : ["memories", "fireworks"];
 
     // Standard sequential order
@@ -885,14 +916,14 @@ function initSayByMe() {
     peQuestionText.textContent = question;
 
     // Setup Celebrations & Finale
-    const yesMsg = `You just made ${sender}'s whole world brighter. Thank you for saying yes! ${getHeartSvg(16, "sbmHeartInline")}`;
+    const yesMsgText = `You just made ${sender}'s whole world brighter. Thank you for saying yes! 💗`;
     if (peCardSender) peCardSender.textContent = sender;
     if (peCardRecipient) peCardRecipient.textContent = recipient;
     if (peCardQuestion) peCardQuestion.textContent = `“${question}”`;
-    if (peCardYesMsg) peCardYesMsg.textContent = yesMsg;
+    if (peCardYesMsg) peCardYesMsg.textContent = yesMsgText;
 
     if (peFireworksHeading) peFireworksHeading.textContent = `${recipient || "They"} said YES! 💕`;
-    if (peFireworksMsg) peFireworksMsg.textContent = yesMsg;
+    if (peFireworksMsg) peFireworksMsg.textContent = yesMsgText;
     if (peFinaleTitle) peFinaleTitle.textContent = `Thank you, ${recipient}`;
     if (peFinaleSubtitle) peFinaleSubtitle.textContent = `This is where ${sender} and you begin your next beautiful chapter.`;
   }
@@ -915,9 +946,9 @@ function initSayByMe() {
     hideAllExperienceStages();
     peStageLetter.style.display = "flex";
 
-    const sender = sessionStorage.getItem("saybyme_sender") || "Someone Special";
-    const recipient = sessionStorage.getItem("saybyme_recipient") || "Special One";
-    const message = sessionStorage.getItem("saybyme_message") || DEFAULT_MESSAGE;
+    const sender = readDraftField("saybyme_sender", "Someone Special");
+    const recipient = readDraftField("saybyme_recipient", "Special One");
+    const message = readDraftField("saybyme_message", DEFAULT_MESSAGE);
 
     peLetterDear.textContent = `Dear ${recipient},`;
     peLetterSign.innerHTML = `— with all my love, ${sender} ${getHeartSvg(18, "sbmHeartInline")}`;
@@ -1764,8 +1795,8 @@ function initSayByMe() {
     updateBear("none");
     renderBackgroundHearts(HEARTS_STEP5);
 
-    const from = sessionStorage.getItem("saybyme_sender") || "";
-    const to = sessionStorage.getItem("saybyme_recipient") || "";
+    const from = readDraftField("saybyme_sender", "");
+    const to = readDraftField("saybyme_recipient", "");
     if (!window.location.pathname.startsWith("/preview") && !window.__SAYBYME_RECIPIENT_MODE__) {
       const query = `?name=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&step=7`;
       window.history.replaceState(null, "", `${window.location.pathname}${query}`);
@@ -2164,11 +2195,11 @@ function initSayByMe() {
   }
 
   btnGenerateLink.addEventListener("click", async () => {
-    const sender = sessionStorage.getItem("saybyme_sender") || "Someone Special";
-    const recipient = sessionStorage.getItem("saybyme_recipient") || "Special One";
-    const question = sessionStorage.getItem("saybyme_question") || "Will you be mine?";
-    const message = sessionStorage.getItem("saybyme_message") || DEFAULT_MESSAGE;
-    const rawCelebs = sessionStorage.getItem("saybyme_celebrations");
+    const sender = readDraftField("saybyme_sender", "Someone Special");
+    const recipient = readDraftField("saybyme_recipient", "Special One");
+    const question = readDraftField("saybyme_question", "Will you be mine?");
+    const message = readDraftField("saybyme_message", DEFAULT_MESSAGE);
+    const rawCelebs = readDraftField("saybyme_celebrations", "");
     const celebrations = rawCelebs ? JSON.parse(rawCelebs) : ["memories", "fireworks"];
 
     // Explicitly fire Meta Pixel InitiateCheckout on Pay/Unlock button click (no PII transmitted)
@@ -2313,27 +2344,55 @@ function initSayByMe() {
 
         btnGenerateLink.innerHTML = "<span>Generating your private link... ✨</span>";
 
-        // Save to Convex backend
-        try {
-          const res = await fetch("https://brazen-stoat-999.ap-southeast-2.convex.cloud/api/mutation", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              path: "proposals:createProposal",
-              args: {
-                senderName: sender,
-                recipientName: recipient,
-                question: question,
-                message: message,
-                celebrations: celebrations,
-              },
-              format: "json",
-            }),
+        async function saveProposalWithRetry() {
+          const payload = JSON.stringify({
+            path: "proposals:createProposal",
+            args: {
+              senderName: sender,
+              recipientName: recipient,
+              question: question,
+              message: message,
+              celebrations: celebrations,
+            },
+            format: "json",
           });
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const res = await fetch("https://brazen-stoat-999.ap-southeast-2.convex.cloud/api/mutation", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload,
+              });
+              const data = await res.json();
+              if (res.ok && data && data.status === "success" && data.value && data.value.slug) {
+                return data.value.slug;
+              }
+            } catch (e) {
+              console.warn("Convex save attempt " + (attempt + 1) + " failed:", e);
+            }
+            if (attempt === 0) {
+              await new Promise((r) => setTimeout(r, 350));
+            }
+          }
+          return null;
+        }
 
-          const data = await res.json();
-          const slug = data.value?.slug || ("sbm_" + Math.random().toString(36).substring(2, 9));
-          const shareUrl = `${window.location.origin}/preview/${slug}`;
+        function buildHashFallback() {
+          try {
+            const compact = JSON.stringify({ s: sender, r: recipient, q: question, m: message, c: celebrations });
+            const b64 = btoa(unescape(encodeURIComponent(compact))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+            return "#d=" + b64;
+          } catch (e) {
+            return "";
+          }
+        }
+
+        // Save to Convex backend (with automatic retry and client hash fallback so link NEVER breaks)
+        try {
+          const slug = await saveProposalWithRetry();
+          const shareUrl = slug
+            ? `${window.location.origin}/preview/${slug}`
+            : `${window.location.origin}/preview/sbm_${Math.random().toString(36).substring(2, 9)}${buildHashFallback()}`;
 
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
@@ -2360,7 +2419,7 @@ function initSayByMe() {
         } catch (err) {
           console.error("Convex error:", err);
           const fallbackSlug = "sbm_" + Math.random().toString(36).substring(2, 9);
-          const shareUrl = `${window.location.origin}/preview/${fallbackSlug}`;
+          const shareUrl = `${window.location.origin}/preview/${fallbackSlug}${buildHashFallback()}`;
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
 
@@ -2526,7 +2585,7 @@ function initSayByMe() {
       const name = nameInput ? nameInput.value.trim() : "";
       if (!name) return;
 
-      sessionStorage.setItem("saybyme_sender", name);
+      persistDraftField("saybyme_sender", name);
       // Meta Pixel: StartCustomization (no names or PII transmitted)
       if (window.saybymePixel && typeof window.saybymePixel.trackStartCustomization === "function") {
         window.saybymePixel.trackStartCustomization();
@@ -2549,7 +2608,7 @@ function initSayByMe() {
       const to = recipientInput ? recipientInput.value.trim() : "";
       if (!to) return;
 
-      sessionStorage.setItem("saybyme_recipient", to);
+      persistDraftField("saybyme_recipient", to);
       showStep3();
     });
   }
@@ -2579,7 +2638,7 @@ function initSayByMe() {
   if (questionForm) {
     questionForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      sessionStorage.setItem("saybyme_question", selectedQuestion);
+      persistDraftField("saybyme_question", selectedQuestion);
       showStep4();
     });
   }
@@ -2596,7 +2655,7 @@ function initSayByMe() {
     letterForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const message = (letterTextarea && letterTextarea.value.trim()) || DEFAULT_MESSAGE;
-      sessionStorage.setItem("saybyme_message", message);
+      persistDraftField("saybyme_message", message);
       showStep5();
     });
   }
@@ -2612,7 +2671,7 @@ function initSayByMe() {
   if (step5Form) {
     step5Form.addEventListener("submit", (e) => {
       e.preventDefault();
-      sessionStorage.setItem("saybyme_celebrations", JSON.stringify(selectedCelebrations));
+      persistDraftField("saybyme_celebrations", JSON.stringify(selectedCelebrations));
       showStep7();
     });
   }
@@ -2622,15 +2681,19 @@ function initSayByMe() {
     if (window.__SAYBYME_RECIPIENT_MODE__ || window.location.pathname.startsWith("/preview")) {
       document.body.classList.add("recipient-view");
       showStep7();
-      initCardDeck();
+      if (!alreadyBound) {
+        initCardDeck();
+      }
       window.initSayByMe = initSayByMe;
       return;
     }
 
+    if (alreadyBound) return;
+
     const params = new URLSearchParams(window.location.search);
     const initialStep = params.get("step");
-    const initialName = params.get("name") || sessionStorage.getItem("saybyme_sender");
-    const initialTo = params.get("to") || sessionStorage.getItem("saybyme_recipient");
+    const initialName = params.get("name") || readDraftField("saybyme_sender", "");
+    const initialTo = params.get("to") || readDraftField("saybyme_recipient", "");
 
     // Meta Pixel: ViewContent when landing on the Proposal Card builder
     if (window.saybymePixel && typeof window.saybymePixel.trackViewContent === "function") {

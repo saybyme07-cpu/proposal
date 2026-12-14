@@ -2781,7 +2781,13 @@ p.sbm-caret::after {
 /* ============================================================================== */
 /* RECIPIENT VIEW MODE: Immersive Full Web App Experience (No Fake Phone Shell)   */
 /* ============================================================================== */
-.recipient-view .step7TitleSection {
+.recipient-view .step7TitleSection,
+.recipient-view .steps,
+.recipient-view .stepText,
+.recipient-view .top,
+.recipient-view .foot,
+.recipient-view #bear-container,
+.recipient-view #legalModalBackdrop {
   display: none !important;
 }
 
