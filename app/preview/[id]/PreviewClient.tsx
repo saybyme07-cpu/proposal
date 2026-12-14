@@ -128,7 +128,7 @@ export default function PreviewClient({ htmlContent, slug }: PreviewClientProps)
   return (
     <>
       <div className="recipient-view" dangerouslySetInnerHTML={{ __html: htmlContent }} suppressHydrationWarning />
-      <Script src="/script.js?v=19" strategy="afterInteractive" />
+      <Script src="/script.js?v=20" strategy="afterInteractive" />
     </>
   );
 }

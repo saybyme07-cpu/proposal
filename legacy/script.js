@@ -2171,9 +2171,15 @@ function initSayByMe() {
     const rawCelebs = sessionStorage.getItem("saybyme_celebrations");
     const celebrations = rawCelebs ? JSON.parse(rawCelebs) : ["memories", "fireworks"];
 
-    // Meta Pixel: InitiateCheckout (no PII transmitted)
-    if (window.saybymePixel && typeof window.saybymePixel.trackInitiateCheckout === "function") {
-      window.saybymePixel.trackInitiateCheckout();
+    // Explicitly fire Meta Pixel InitiateCheckout on Pay/Unlock button click (no PII transmitted)
+    const currentPrice = 99;
+    if (typeof window.fbq === "function") {
+      window.fbq("track", "InitiateCheckout", {
+        content_name: "Romantic Proposal Card",
+        value: currentPrice,
+        currency: "INR",
+        num_items: 1,
+      });
     }
 
     const origText = btnGenerateLink.innerHTML;
@@ -2332,9 +2338,24 @@ function initSayByMe() {
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
 
-          // Meta Pixel: Purchase fires ONLY after verified payment & confirmation screen render
-          if (window.saybymePixel && typeof window.saybymePixel.trackPurchase === "function") {
-            window.saybymePixel.trackPurchase(response.razorpay_payment_id);
+          // Explicitly fire Meta Pixel Purchase ONLY after verified payment & confirmation screen render
+          const paymentId = String(response.razorpay_payment_id || "");
+          const paidAmount = orderData && orderData.amount ? Number(orderData.amount) / 100 : 99;
+          if (paymentId && !paymentId.startsWith("test_bypass_")) {
+            const purchaseDedupeKey = `saybyme_purchase_tracked_${paymentId}`;
+            let alreadyTracked = false;
+            try {
+              alreadyTracked = sessionStorage.getItem(purchaseDedupeKey) === "1";
+              if (!alreadyTracked) sessionStorage.setItem(purchaseDedupeKey, "1");
+            } catch (e) {}
+            if (!alreadyTracked && typeof window.fbq === "function") {
+              window.fbq("track", "Purchase", {
+                content_name: "Romantic Proposal Card",
+                value: paidAmount,
+                currency: "INR",
+                order_id: paymentId,
+              });
+            }
           }
         } catch (err) {
           console.error("Convex error:", err);
@@ -2343,9 +2364,24 @@ function initSayByMe() {
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
 
-          // Meta Pixel: Purchase fires ONLY after verified payment & confirmation screen render
-          if (window.saybymePixel && typeof window.saybymePixel.trackPurchase === "function") {
-            window.saybymePixel.trackPurchase(response.razorpay_payment_id);
+          // Explicitly fire Meta Pixel Purchase ONLY after verified payment & confirmation screen render
+          const paymentId = String(response.razorpay_payment_id || "");
+          const paidAmount = orderData && orderData.amount ? Number(orderData.amount) / 100 : 99;
+          if (paymentId && !paymentId.startsWith("test_bypass_")) {
+            const purchaseDedupeKey = `saybyme_purchase_tracked_${paymentId}`;
+            let alreadyTracked = false;
+            try {
+              alreadyTracked = sessionStorage.getItem(purchaseDedupeKey) === "1";
+              if (!alreadyTracked) sessionStorage.setItem(purchaseDedupeKey, "1");
+            } catch (e) {}
+            if (!alreadyTracked && typeof window.fbq === "function") {
+              window.fbq("track", "Purchase", {
+                content_name: "Romantic Proposal Card",
+                value: paidAmount,
+                currency: "INR",
+                order_id: paymentId,
+              });
+            }
           }
         } finally {
           btnGenerateLink.innerHTML = origText;
