@@ -426,6 +426,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
 }
 
 .steps li {
@@ -435,16 +438,18 @@ body {
 
 .stepLine {
   display: block;
-  width: 28px;
+  width: clamp(8px, 2.5vw, 22px);
   height: 1.5px;
-  margin: 0 8px;
+  margin: 0 clamp(2px, 0.8vw, 6px);
   background: #efa3ae;
+  flex-shrink: 1;
 }
 
 .stepHeart {
-  width: 32px;
-  height: 30px;
+  width: clamp(20px, 5vw, 28px);
+  height: clamp(19px, 4.8vw, 26px);
   display: block;
+  flex-shrink: 0;
 }
 
 .stepOn {
@@ -452,10 +457,11 @@ body {
 }
 
 .stepText {
-  margin-top: 28px;
-  font-size: 16px;
+  margin-top: 20px;
+  font-size: 14.5px;
   letter-spacing: .16em;
   color: #8a2c3e;
+  font-weight: 700;
 }
 
 .title2 {

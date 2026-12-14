@@ -10,7 +10,14 @@ export async function POST(req: Request) {
       process.env.RAZORPAY_KEY_SECRET || "ywHZp7c8E9DD5JYkF1tCPsnW";
 
     const body = await req.json().catch(() => ({}));
-    const amount = body.amount || 19900; // 199 INR in paise (₹199)
+
+    // Server-enforced pricing: Approved offer price is ₹99 (9900 paise, Original ₹499 • 80% OFF)
+    // Prevents client-side price tampering or parameter manipulation
+    const APPROVED_PRICE_PAISE = 9900;
+    const amount = APPROVED_PRICE_PAISE;
+
+    const sender = String(body.sender || "Someone Special").trim().slice(0, 80);
+    const recipient = String(body.recipient || "Special One").trim().slice(0, 80);
 
     const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
 
@@ -26,8 +33,10 @@ export async function POST(req: Request) {
         receipt: `sbm_${Date.now().toString(36)}`,
         notes: {
           service: "SayByMe Proposal Private Link",
-          sender: body.sender || "Someone Special",
-          recipient: body.recipient || "Special One",
+          original_price: "499",
+          offer: "80% OFF",
+          sender: sender,
+          recipient: recipient,
         },
       }),
     });

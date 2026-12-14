@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <>
       <div dangerouslySetInnerHTML={{ __html: htmlContent }} suppressHydrationWarning />
-      <Script src="/script.js?v=17" strategy="afterInteractive" />
+      <Script src="/script.js?v=18" strategy="afterInteractive" />
     </>
   );
 }

@@ -891,7 +891,7 @@ function initSayByMe() {
     if (peCardQuestion) peCardQuestion.textContent = `“${question}”`;
     if (peCardYesMsg) peCardYesMsg.textContent = yesMsg;
 
-    if (peFireworksHeading) peFireworksHeading.textContent = `${recipient} said YES!`;
+    if (peFireworksHeading) peFireworksHeading.textContent = `${recipient || "They"} said YES! 💕`;
     if (peFireworksMsg) peFireworksMsg.textContent = yesMsg;
     if (peFinaleTitle) peFinaleTitle.textContent = `Thank you, ${recipient}`;
     if (peFinaleSubtitle) peFinaleSubtitle.textContent = `This is where ${sender} and you begin your next beautiful chapter.`;
@@ -1681,7 +1681,7 @@ function initSayByMe() {
     const recipient = sessionStorage.getItem("saybyme_recipient") || "Special One";
     const sender = sessionStorage.getItem("saybyme_sender") || "Someone Special";
     if (peFireworksHeading) {
-      peFireworksHeading.textContent = `${recipient} said YES!`;
+      peFireworksHeading.textContent = `${recipient || "They"} said YES! 💕`;
     }
     if (peFireworksMsg) {
       peFireworksMsg.textContent = `You made ${sender}'s whole world brighter. Thank you for saying yes! 💗`;
@@ -2134,7 +2134,7 @@ function initSayByMe() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: 19900, // ₹199
+          amount: 9900, // ₹99 (80% OFF Offer, Original ₹499)
           sender: sender,
           recipient: recipient,
         }),
@@ -2151,10 +2151,10 @@ function initSayByMe() {
     // 2. Configure Razorpay Checkout
     const options = {
       key: keyId,
-      amount: (orderData && orderData.amount) || 19900, // ₹199 = 19900 paise
+      amount: (orderData && orderData.amount) || 9900, // ₹99 = 9900 paise
       currency: "INR",
       name: "SayByMe",
-      description: "Unlock Private Proposal Link (₹199)",
+      description: "Unlock Private Proposal Link (₹99 • 80% OFF Offer)",
       image: "/images/logo.png",
       order_id: orderData ? orderData.orderId : undefined,
       prefill: {
@@ -2164,13 +2164,20 @@ function initSayByMe() {
         color: "#D75070",
       },
       handler: async function (response) {
-        // Payment Succeeded! Now create and unlock the link
-        btnGenerateLink.innerHTML = "<span>Generating your private link... ✨</span>";
+        // Payment Succeeded! Verify server-side before unlocking
+        btnGenerateLink.innerHTML = "<span>Verifying payment... 🔒</span>";
 
-        // Optional server-side signature verification
-        if (response.razorpay_signature && orderData) {
+        if (!response.razorpay_payment_id) {
+          alert("Payment could not be verified. Please contact support.");
+          btnGenerateLink.innerHTML = origText;
+          btnGenerateLink.disabled = false;
+          return;
+        }
+
+        // Server-side signature verification
+        if (orderData && response.razorpay_signature) {
           try {
-            await fetch("/api/razorpay/verify-payment", {
+            const vRes = await fetch("/api/razorpay/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -2179,10 +2186,38 @@ function initSayByMe() {
                 razorpay_signature: response.razorpay_signature,
               }),
             });
+            const vData = await vRes.json();
+            if (!vRes.ok || !vData.verified) {
+              alert(
+                "Payment verification failed. If your account was debited, please contact support@saybyme.com with Payment ID: " +
+                  response.razorpay_payment_id
+              );
+              btnGenerateLink.innerHTML = origText;
+              btnGenerateLink.disabled = false;
+              return;
+            }
           } catch (verErr) {
-            console.error("Verification ping error:", verErr);
+            console.error("Verification error:", verErr);
+            alert(
+              "Could not verify payment with server. If your account was debited, please contact support@saybyme.com with Payment ID: " +
+                response.razorpay_payment_id
+            );
+            btnGenerateLink.innerHTML = origText;
+            btnGenerateLink.disabled = false;
+            return;
           }
         }
+
+        // Track verified Purchase conversion event
+        if (typeof window !== "undefined" && typeof window.fbq === "function") {
+          window.fbq("track", "Purchase", {
+            value: 99.0,
+            currency: "INR",
+            content_name: "Proposal Private Link Unlock",
+          });
+        }
+
+        btnGenerateLink.innerHTML = "<span>Generating your private link... ✨</span>";
 
         // Save to Convex backend
         try {
@@ -2205,6 +2240,14 @@ function initSayByMe() {
           const data = await res.json();
           const slug = data.value?.slug || ("sbm_" + Math.random().toString(36).substring(2, 9));
           const shareUrl = `${window.location.origin}/preview/${slug}`;
+
+          // Track ExperienceCreated custom event
+          if (typeof window !== "undefined" && typeof window.fbq === "function") {
+            window.fbq("trackCustom", "ExperienceCreated", {
+              experience: "proposal",
+            });
+          }
+
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
         } catch (err) {
@@ -2483,6 +2526,80 @@ function initSayByMe() {
     console.error("Error setting initial step, falling back to Step 1:", err);
     showStep1();
   }
+
+  // Initialize Legal Policy Modals
+  function initLegalModals() {
+    const backdrop = document.getElementById("legalModalBackdrop");
+    const closeBtn = document.getElementById("legalModalCloseBtn");
+    const title = document.getElementById("legalModalTitle");
+    const content = document.getElementById("legalModalContent");
+
+    if (!backdrop || !title || !content) return;
+
+    function openModal(heading, html) {
+      title.textContent = heading;
+      content.innerHTML = html;
+      backdrop.style.display = "flex";
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+      backdrop.style.display = "none";
+      document.body.style.overflow = "";
+    }
+
+    closeBtn?.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && backdrop.style.display === "flex") closeModal();
+    });
+
+    document.getElementById("proposalPrivacyLink")?.addEventListener("click", () => {
+      openModal(
+        "Privacy Policy",
+        "<p><strong>Effective Date:</strong> January 2026</p>" +
+        "<p>At <strong>SayByMe</strong>, we understand that love letters, personal messages, and surprises represent deeply personal emotions. We treat your personal data with absolute care and confidentiality.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>1. What Information We Collect</h4>" +
+        "<p>We collect only the names, messages, questions, and celebration preferences you enter to construct your personalized experience link. For payments, transactions are processed directly by <strong>Razorpay</strong>; SayByMe never stores raw card or banking credentials.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>2. How Your Data Is Used</h4>" +
+        "<p>Your surprise details are used exclusively to render the interactive private proposal page for your recipient. We never sell, rent, or publicly expose your private messages to third parties or advertising networks.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>3. Link Privacy</h4>" +
+        "<p>Your private proposal link contains an unpredictable, randomized identifier. Only people with whom you explicitly share the link can view your surprise.</p>" +
+        "<p style='margin-top: 16px;'>For any privacy inquiries or data removal requests, contact our privacy team at <a href='mailto:support@saybyme.com' style='color:#d75070;'>support@saybyme.com</a>.</p>"
+      );
+    });
+
+    document.getElementById("proposalTermsLink")?.addEventListener("click", () => {
+      openModal(
+        "Terms & Conditions",
+        "<p><strong>Effective Date:</strong> January 2026</p>" +
+        "<p>Welcome to <strong>SayByMe</strong>. By using our website and digital services, you agree to these Terms and Conditions.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>1. Service Description</h4>" +
+        "<p>SayByMe provides interactive, customizable digital emotional experiences (including love proposals, anniversary moments, and apologies). Unlocking a permanent private link requires a one-time digital purchase of ₹99 (limited-time offer, original price ₹499).</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>2. Acceptable Use</h4>" +
+        "<p>You agree to use SayByMe only for lawful, positive, and consensual romantic or celebratory communications. You must not use our service to harass, threaten, impersonate, or infringe upon the rights of any individual.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>3. Digital Product Fulfillment</h4>" +
+        "<p>Upon successful payment confirmation via our secure payment gateway, your unique private link is instantly generated and displayed on your screen, ready to copy and share.</p>" +
+        "<p style='margin-top: 16px;'>Questions? Reach us anytime at <a href='mailto:support@saybyme.com' style='color:#d75070;'>support@saybyme.com</a>.</p>"
+      );
+    });
+
+    document.getElementById("proposalRefundLink")?.addEventListener("click", () => {
+      openModal(
+        "Refund & Cancellation Policy",
+        "<p><strong>Effective Date:</strong> January 2026</p>" +
+        "<p>We want your special moment to be completely joyful and worry-free.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>1. Digital Delivery & Instant Link Recovery</h4>" +
+        "<p>SayByMe digital proposal links are generated immediately upon verified payment. In the rare event of a network glitch where your payment succeeds but your link is not displayed, our system automatically provides link recovery using your transaction details.</p>" +
+        "<h4 style='margin-top: 12px; color: #d75070;'>2. 100% Satisfaction & Refund Guarantee</h4>" +
+        "<p>If you experience any technical defect or duplicate payment, simply write to us at <a href='mailto:support@saybyme.com' style='color:#d75070;'>support@saybyme.com</a> with your Payment ID. We will issue a full refund to your original payment method within 5–7 business days.</p>"
+      );
+    });
+  }
+
+  initLegalModals();
 
   // Initialize Card Deck & Audio for entry page
   initCardDeck();

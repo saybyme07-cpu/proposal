@@ -2134,7 +2134,7 @@ function initSayByMe() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: 19900, // ₹199
+          amount: 9900, // ₹99 (80% OFF Offer, Original ₹499)
           sender: sender,
           recipient: recipient,
         }),
@@ -2151,10 +2151,10 @@ function initSayByMe() {
     // 2. Configure Razorpay Checkout
     const options = {
       key: keyId,
-      amount: (orderData && orderData.amount) || 19900, // ₹199 = 19900 paise
+      amount: (orderData && orderData.amount) || 9900, // ₹99 = 9900 paise
       currency: "INR",
       name: "SayByMe",
-      description: "Unlock Private Proposal Link (₹199)",
+      description: "Unlock Private Proposal Link (₹99 • 80% OFF Offer)",
       image: "/images/logo.png",
       order_id: orderData ? orderData.orderId : undefined,
       prefill: {
@@ -2164,13 +2164,20 @@ function initSayByMe() {
         color: "#D75070",
       },
       handler: async function (response) {
-        // Payment Succeeded! Now create and unlock the link
-        btnGenerateLink.innerHTML = "<span>Generating your private link... ✨</span>";
+        // Payment Succeeded! Verify server-side before unlocking
+        btnGenerateLink.innerHTML = "<span>Verifying payment... 🔒</span>";
 
-        // Optional server-side signature verification
-        if (response.razorpay_signature && orderData) {
+        if (!response.razorpay_payment_id) {
+          alert("Payment could not be verified. Please contact support.");
+          btnGenerateLink.innerHTML = origText;
+          btnGenerateLink.disabled = false;
+          return;
+        }
+
+        // Server-side signature verification
+        if (orderData && response.razorpay_signature) {
           try {
-            await fetch("/api/razorpay/verify-payment", {
+            const vRes = await fetch("/api/razorpay/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -2179,10 +2186,38 @@ function initSayByMe() {
                 razorpay_signature: response.razorpay_signature,
               }),
             });
+            const vData = await vRes.json();
+            if (!vRes.ok || !vData.verified) {
+              alert(
+                "Payment verification failed. If your account was debited, please contact support@saybyme.com with Payment ID: " +
+                  response.razorpay_payment_id
+              );
+              btnGenerateLink.innerHTML = origText;
+              btnGenerateLink.disabled = false;
+              return;
+            }
           } catch (verErr) {
-            console.error("Verification ping error:", verErr);
+            console.error("Verification error:", verErr);
+            alert(
+              "Could not verify payment with server. If your account was debited, please contact support@saybyme.com with Payment ID: " +
+                response.razorpay_payment_id
+            );
+            btnGenerateLink.innerHTML = origText;
+            btnGenerateLink.disabled = false;
+            return;
           }
         }
+
+        // Track verified Purchase conversion event
+        if (typeof window !== "undefined" && typeof window.fbq === "function") {
+          window.fbq("track", "Purchase", {
+            value: 99.0,
+            currency: "INR",
+            content_name: "Proposal Private Link Unlock",
+          });
+        }
+
+        btnGenerateLink.innerHTML = "<span>Generating your private link... ✨</span>";
 
         // Save to Convex backend
         try {
@@ -2205,6 +2240,14 @@ function initSayByMe() {
           const data = await res.json();
           const slug = data.value?.slug || ("sbm_" + Math.random().toString(36).substring(2, 9));
           const shareUrl = `${window.location.origin}/preview/${slug}`;
+
+          // Track ExperienceCreated custom event
+          if (typeof window !== "undefined" && typeof window.fbq === "function") {
+            window.fbq("trackCustom", "ExperienceCreated", {
+              experience: "proposal",
+            });
+          }
+
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
         } catch (err) {
