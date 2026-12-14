@@ -1943,6 +1943,32 @@ function initSayByMe() {
     showStep5();
   });
 
+  function copyTextWithFallback(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        ta.remove();
+      });
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return Promise.resolve();
+  }
+
   function showShareModal(shareUrl, recipient) {
     let modal = document.getElementById("sbmShareModal");
     if (!modal) {
@@ -1950,6 +1976,10 @@ function initSayByMe() {
       modal.id = "sbmShareModal";
       document.body.appendChild(modal);
     }
+
+    const whatsappShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
+      "I made something special for you ❤️ Open it here:\n" + shareUrl
+    )}`;
 
     modal.style.cssText = "position: fixed; inset: 0; background: rgba(26, 10, 17, 0.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 99999; padding: 20px; font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif; animation: sbm-fade 0.25s ease;";
 
@@ -1993,6 +2023,11 @@ function initSayByMe() {
             <span>Copy Link</span>
           </button>
 
+          <a href="${whatsappShareUrl}" target="_blank" rel="noopener noreferrer" class="sbmWhatsAppBtn" id="sbmModalWhatsAppBtn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.82 14.12c-.25.7-1.45 1.34-2.01 1.42-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.98-1.29-4.92-4.29-5.07-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.17 1.43z"/></svg>
+            <span>Share on WhatsApp</span>
+          </a>
+
           <a href="${shareUrl}" target="_blank" rel="noopener noreferrer" style="width: 100%; box-sizing: border-box; background: transparent; color: #6C1E2F; border: 1.5px solid #F0D4DC; border-radius: 14px; padding: 12px 20px; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.15s ease;">
             <span>Open Preview</span>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
@@ -2004,7 +2039,7 @@ function initSayByMe() {
     modal.style.display = "flex";
 
     function copyShareLink(btn) {
-      navigator.clipboard.writeText(shareUrl);
+      copyTextWithFallback(shareUrl);
       const originalHtml = btn.innerHTML;
       btn.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span>Copied! 💌</span>`;
       setTimeout(() => {
@@ -2040,6 +2075,10 @@ function initSayByMe() {
     const unlockCard = document.querySelector(".step7UnlockCard");
     if (!unlockCard) return;
 
+    const whatsappShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
+      "I made something special for you ❤️ Open it here:\n" + shareUrl
+    )}`;
+
     unlockCard.innerHTML = `
       <div style="text-align: center; padding: 10px 4px 6px;">
         <div style="width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; background: #FFF0F3; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px -4px rgba(215, 80, 112, 0.25); border: 1px solid rgba(247, 168, 180, 0.45);">
@@ -2063,21 +2102,27 @@ function initSayByMe() {
           </button>
         </div>
 
-        <div style="display: flex; gap: 8px;">
-          <button id="cardCopyBtn" type="button" style="flex: 1; background: #D75070; color: #ffffff; border: none; border-radius: 12px; padding: 11px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 8px 18px -4px rgba(215, 80, 112, 0.4);">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            <span>Copy Link</span>
-          </button>
-          <a href="${shareUrl}" target="_blank" rel="noopener noreferrer" style="flex: 1; box-sizing: border-box; background: transparent; color: #6C1E2F; border: 1.5px solid #F0D4DC; border-radius: 12px; padding: 11px 16px; font-size: 13.5px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px;">
-            <span>Open Preview</span>
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; gap: 8px;">
+            <button id="cardCopyBtn" type="button" style="flex: 1; background: #D75070; color: #ffffff; border: none; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 8px 18px -4px rgba(215, 80, 112, 0.4);">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span>Copy Link</span>
+            </button>
+            <a href="${shareUrl}" target="_blank" rel="noopener noreferrer" style="flex: 1; box-sizing: border-box; background: #ffffff; color: #6C1E2F; border: 1.5px solid #F0D4DC; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <span>Open Preview</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </a>
+          </div>
+          <a href="${whatsappShareUrl}" target="_blank" rel="noopener noreferrer" class="sbmWhatsAppBtn" id="cardWhatsAppBtn" style="padding: 11px 16px; border-radius: 12px; font-size: 13.5px;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.82 14.12c-.25.7-1.45 1.34-2.01 1.42-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.98-1.29-4.92-4.29-5.07-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.17 1.43z"/></svg>
+            <span>Share on WhatsApp</span>
           </a>
         </div>
       </div>
     `;
 
     function copyCardLink(btn) {
-      navigator.clipboard.writeText(shareUrl);
+      copyTextWithFallback(shareUrl);
       const originalText = btn.innerHTML;
       btn.innerHTML = `<span>Copied! 💌</span>`;
       setTimeout(() => {
@@ -2112,6 +2157,12 @@ function initSayByMe() {
     });
   }
 
+  // Show reassuring UPI guidance inside Instagram's in-app browser
+  const igHintEl = document.getElementById("sbmIgCheckoutHint");
+  if (igHintEl && /\bInstagram\b|\bFBAN\b|\bFBAV\b/i.test(navigator.userAgent || "")) {
+    igHintEl.style.display = "block";
+  }
+
   btnGenerateLink.addEventListener("click", async () => {
     const sender = sessionStorage.getItem("saybyme_sender") || "Someone Special";
     const recipient = sessionStorage.getItem("saybyme_recipient") || "Special One";
@@ -2120,6 +2171,11 @@ function initSayByMe() {
     const rawCelebs = sessionStorage.getItem("saybyme_celebrations");
     const celebrations = rawCelebs ? JSON.parse(rawCelebs) : ["memories", "fireworks"];
 
+    // Meta Pixel: InitiateCheckout (no PII transmitted)
+    if (window.saybymePixel && typeof window.saybymePixel.trackInitiateCheckout === "function") {
+      window.saybymePixel.trackInitiateCheckout();
+    }
+
     const origText = btnGenerateLink.innerHTML;
     btnGenerateLink.innerHTML = "<span>Securing payment... 🔒</span>";
     btnGenerateLink.disabled = true;
@@ -2127,7 +2183,7 @@ function initSayByMe() {
     // Load Razorpay script
     await ensureRazorpayScript();
 
-    // 1. Create Razorpay order via our backend endpoint
+    // 1. Create Razorpay order via our backend endpoint (server enforces ₹99)
     let orderData = null;
     try {
       const orderRes = await fetch("/api/razorpay/create-order", {
@@ -2148,7 +2204,7 @@ function initSayByMe() {
 
     const keyId = (orderData && orderData.keyId) || "rzp_live_U40IbdT5uMc3ZW";
 
-    // 2. Configure Razorpay Checkout
+    // 2. Configure Razorpay Checkout with Native UPI Intent for Instagram In-App Browser
     const options = {
       key: keyId,
       amount: (orderData && orderData.amount) || 9900, // ₹99 = 9900 paise
@@ -2160,14 +2216,47 @@ function initSayByMe() {
       prefill: {
         name: sender,
       },
+      config: {
+        display: {
+          blocks: {
+            upi: {
+              name: "Pay with UPI Apps (GPay, PhonePe, Paytm)",
+              instruments: [
+                {
+                  method: "upi",
+                  flows: ["intent", "qr", "collect"],
+                },
+              ],
+            },
+            other: {
+              name: "Cards, Netbanking & Wallets",
+              instruments: [
+                { method: "card" },
+                { method: "netbanking" },
+                { method: "wallet" },
+              ],
+            },
+          },
+          sequence: ["block.upi", "block.other"],
+          preferences: {
+            show_default_blocks: true,
+          },
+        },
+      },
+      retry: {
+        enabled: true,
+        max_count: 4,
+      },
+      remember_customer: false,
+      timeout: 300,
       theme: {
         color: "#D75070",
       },
       handler: async function (response) {
-        // Payment Succeeded! Verify server-side before unlocking
+        // Payment Succeeded! Verify server-side before unlocking or firing Purchase
         btnGenerateLink.innerHTML = "<span>Verifying payment... 🔒</span>";
 
-        if (!response.razorpay_payment_id) {
+        if (!response || !response.razorpay_payment_id) {
           alert("Payment could not be verified. Please contact support.");
           btnGenerateLink.innerHTML = origText;
           btnGenerateLink.disabled = false;
@@ -2175,6 +2264,7 @@ function initSayByMe() {
         }
 
         // Server-side signature verification
+        let isVerified = !orderData;
         if (orderData && response.razorpay_signature) {
           try {
             const vRes = await fetch("/api/razorpay/verify-payment", {
@@ -2196,6 +2286,7 @@ function initSayByMe() {
               btnGenerateLink.disabled = false;
               return;
             }
+            isVerified = true;
           } catch (verErr) {
             console.error("Verification error:", verErr);
             alert(
@@ -2208,13 +2299,10 @@ function initSayByMe() {
           }
         }
 
-        // Track verified Purchase conversion event
-        if (typeof window !== "undefined" && typeof window.fbq === "function") {
-          window.fbq("track", "Purchase", {
-            value: 99.0,
-            currency: "INR",
-            content_name: "Proposal Private Link Unlock",
-          });
+        if (!isVerified) {
+          btnGenerateLink.innerHTML = origText;
+          btnGenerateLink.disabled = false;
+          return;
         }
 
         btnGenerateLink.innerHTML = "<span>Generating your private link... ✨</span>";
@@ -2241,21 +2329,24 @@ function initSayByMe() {
           const slug = data.value?.slug || ("sbm_" + Math.random().toString(36).substring(2, 9));
           const shareUrl = `${window.location.origin}/preview/${slug}`;
 
-          // Track ExperienceCreated custom event
-          if (typeof window !== "undefined" && typeof window.fbq === "function") {
-            window.fbq("trackCustom", "ExperienceCreated", {
-              experience: "proposal",
-            });
-          }
-
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
+
+          // Meta Pixel: Purchase fires ONLY after verified payment & confirmation screen render
+          if (window.saybymePixel && typeof window.saybymePixel.trackPurchase === "function") {
+            window.saybymePixel.trackPurchase(response.razorpay_payment_id);
+          }
         } catch (err) {
           console.error("Convex error:", err);
           const fallbackSlug = "sbm_" + Math.random().toString(36).substring(2, 9);
           const shareUrl = `${window.location.origin}/preview/${fallbackSlug}`;
           showShareModal(shareUrl, recipient);
           renderUnlockedState(shareUrl, recipient);
+
+          // Meta Pixel: Purchase fires ONLY after verified payment & confirmation screen render
+          if (window.saybymePixel && typeof window.saybymePixel.trackPurchase === "function") {
+            window.saybymePixel.trackPurchase(response.razorpay_payment_id);
+          }
         } finally {
           btnGenerateLink.innerHTML = origText;
           btnGenerateLink.disabled = false;
@@ -2400,6 +2491,10 @@ function initSayByMe() {
       if (!name) return;
 
       sessionStorage.setItem("saybyme_sender", name);
+      // Meta Pixel: StartCustomization (no names or PII transmitted)
+      if (window.saybymePixel && typeof window.saybymePixel.trackStartCustomization === "function") {
+        window.saybymePixel.trackStartCustomization();
+      }
       showStep2(name);
     });
   }
@@ -2501,6 +2596,11 @@ function initSayByMe() {
     const initialName = params.get("name") || sessionStorage.getItem("saybyme_sender");
     const initialTo = params.get("to") || sessionStorage.getItem("saybyme_recipient");
 
+    // Meta Pixel: ViewContent when landing on the Proposal Card builder
+    if (window.saybymePixel && typeof window.saybymePixel.trackViewContent === "function") {
+      window.saybymePixel.trackViewContent();
+    }
+
     if (initialStep === "7") {
       if (initialName) sessionStorage.setItem("saybyme_sender", initialName);
       if (initialTo) sessionStorage.setItem("saybyme_recipient", initialTo);
@@ -2573,9 +2673,9 @@ function initSayByMe() {
 
     document.getElementById("proposalTermsLink")?.addEventListener("click", () => {
       openModal(
-        "Terms & Conditions",
+        "Terms of Service",
         "<p><strong>Effective Date:</strong> January 2026</p>" +
-        "<p>Welcome to <strong>SayByMe</strong>. By using our website and digital services, you agree to these Terms and Conditions.</p>" +
+        "<p>Welcome to <strong>SayByMe</strong>. By using our website and digital services, you agree to these Terms of Service.</p>" +
         "<h4 style='margin-top: 12px; color: #d75070;'>1. Service Description</h4>" +
         "<p>SayByMe provides interactive, customizable digital emotional experiences (including love proposals, anniversary moments, and apologies). Unlocking a permanent private link requires a one-time digital purchase of ₹99 (limited-time offer, original price ₹499).</p>" +
         "<h4 style='margin-top: 12px; color: #d75070;'>2. Acceptable Use</h4>" +
